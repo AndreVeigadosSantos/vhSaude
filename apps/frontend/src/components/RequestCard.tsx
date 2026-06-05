@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 
 interface RequestCardProps {
   request: any;
@@ -7,13 +8,16 @@ interface RequestCardProps {
 
 /**
  * T701: RequestCard Component
+ * T411: Updated with Payment button
  * 
  * Componente que exibe uma solicitação de atendimento com:
  * - Status (pending, confirmed, completed, paid, cancelled)
- * - Ações disponíveis (confirmar, marcar realizado, notificar WhatsApp)
+ * - Ações disponíveis (confirmar, marcar realizado, notificar WhatsApp, pagar)
  * - Link WhatsApp dinâmico gerado pelo backend
+ * - Botão "Pagar" para iniciar pagamento via Stripe
  */
 export const RequestCard: React.FC<RequestCardProps> = ({ request, onUpdate }) => {
+  const navigate = useNavigate();
   const [waLink, setWaLink] = useState<string>('');
   const [isLoadingWaLink, setIsLoadingWaLink] = useState(false);
   const [waLinkError, setWaLinkError] = useState<string | null>(null);
@@ -150,6 +154,16 @@ export const RequestCard: React.FC<RequestCardProps> = ({ request, onUpdate }) =
             className="flex-1 md:flex-none bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg font-medium transition-colors text-sm"
           >
             Realizado
+          </button>
+        )}
+
+        {/* T411: Botão de Pagamento após atendimento realizado */}
+        {(request.status === 'completed' || request.status === 'paid') && (
+          <button
+            onClick={() => navigate(`/payment/${request.id}`)}
+            className="flex-1 md:flex-none bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg font-medium transition-colors text-sm"
+          >
+            💳 Pagar
           </button>
         )}
 
