@@ -1,0 +1,109 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum ProfessionalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model Professional {
+  id              String             @id @default(uuid())
+  email           String             @unique
+  password        String
+  name            String
+  totpSecret      String?
+  totpEnabled     Boolean            @default(false)
+  cpfEncrypted    Bytes
+  corenEncrypted  Bytes
+  photoUrl        String?
+  phone           String?
+  stripeAccountId String?
+  status          ProfessionalStatus @default(PENDING)
+  specialties     String             @db.Text
+  city            String
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  requests        Request[]
+  validations     CorenValidation[]
+  evaluations     Evaluation[]
+}
+
+model CorenValidation {
+  id             String             @id @default(uuid())
+  professionalId String
+  professional   Professional       @relation(fields: [professionalId], references: [id])
+  adminId        String
+  status         ProfessionalStatus
+  reason         String?            @db.Text
+  createdAt      DateTime           @default(now())
+}
+
+model Patient {
+  id        String    @id @default(uuid())
+  email     String    @unique
+  password  String
+  name      String
+  phone     String?
+  createdAt DateTime  @default(now())
+  requests  Request[]
+  evaluations Evaluation[]
+}
+
+model Request {
+  id             String   @id @default(uuid())
+  status         String   @default("pending")
+  professionalId String
+  patientId      String
+  professional   Professional @relation(fields: [professionalId], references: [id])
+  patient        Patient      @relation(fields: [patientId], references: [id])
+  photoUrl       String?
+  cancelReason   String?      @db.Text
+  payment        Payment?
+  evaluation     Evaluation?
+  createdAt      DateTime @default(now())
+}
+
+model Payment {
+  id               String   @id @default(uuid())
+  amount           Int      // em centavos
+  commission       Int      // em centavos
+  stripeSessionId  String   @unique
+  stripePaymentId  String?
+  stripeTransferId String?
+  status           String   @default("pending")
+  requestId        String   @unique
+  request          Request  @relation(fields: [requestId], references: [id])
+  createdAt        DateTime @default(now())
+}
+
+model Evaluation {
+  id             String       @id @default(uuid())
+  rating         Int          // 1-5
+  comment        String?      @db.Text
+  professionalId String
+  patientId      String
+  requestId      String       @unique
+  professional   Professional @relation(fields: [professionalId], references: [id])
+  patient        Patient      @relation(fields: [patientId], references: [id])
+  request        Request      @relation(fields: [requestId], references: [id])
+  createdAt      DateTime     @default(now())
+}
+
+model AuditLog {
+  id           String   @id @default(uuid())
+  timestamp    DateTime @default(now())
+  userId       String?
+  resourceType String   // 'professional', 'patient', 'payment', etc.
+  resourceId   String
+  action       String   // 'CREATE', 'UPDATE', 'READ', 'DELETE'
+  oldValue     Json?
+  newValue     Json?
+  ipAddress    String?
+}
